@@ -114,43 +114,49 @@ def get_products_from_sheets(rows: list[list[str]]) -> dict[str, ProductDefiniti
     products: dict[str, ProductDefinition] = {}
 
     # Здесь бот читает данные из Google Sheets: в rows лежат строки листа bot_products.
-    for row in rows:
+    for row_index, row in enumerate(rows, start=2):
         if not any(cell.strip() for cell in row):
             continue
 
         raw_code = row[0].strip() if len(row) > 0 else ""
-        price_value = row[1].strip() if len(row) > 1 else ""
-        if len(row) > 4:
-            rub_price_value = row[2].strip()
-            title = row[3].strip() if len(row) > 3 else ""
-            enabled_value = row[4].strip() if len(row) > 4 else ""
-        else:
-            rub_price_value = ""
-            title = row[2].strip() if len(row) > 2 else ""
-            enabled_value = row[3].strip() if len(row) > 3 else ""
+        try:
+            price_value = row[1].strip() if len(row) > 1 else ""
+            if len(row) > 4:
+                rub_price_value = row[2].strip()
+                title = row[3].strip() if len(row) > 3 else ""
+                enabled_value = row[4].strip() if len(row) > 4 else ""
+            else:
+                rub_price_value = ""
+                title = row[2].strip() if len(row) > 2 else ""
+                enabled_value = row[3].strip() if len(row) > 3 else ""
 
-        if not raw_code:
-            raise SheetsDataError("Некорректный товар")
+            if not raw_code:
+                raise SheetsDataError("Некорректный товар")
 
-        canonical_code = resolve_product_code_alias(raw_code)
-        if canonical_code is None:
-            raise SheetsDataError("Некорректный товар")
+            canonical_code = resolve_product_code_alias(raw_code)
+            if canonical_code is None:
+                raise SheetsDataError("Некорректный товар")
 
-        unit_price = _parse_product_price(price_value)
-        rub_price = _parse_optional_product_price(rub_price_value)
-        enabled = _parse_enabled_flag(enabled_value)
-        product_title = title or canonical_code.upper()
+            unit_price = _parse_product_price(price_value)
+            rub_price = _parse_optional_product_price(rub_price_value)
+            enabled = _parse_enabled_flag(enabled_value)
+            product_title = title or canonical_code.upper()
 
-        if canonical_code in products:
-            raise SheetsDataError("Некорректный товар")
+            if canonical_code in products:
+                raise SheetsDataError("Некорректный товар")
 
-        products[canonical_code] = ProductDefinition(
-            code=canonical_code,
-            unit_price=unit_price,
-            rub_price=rub_price,
-            title=product_title,
-            enabled=enabled,
-        )
+            products[canonical_code] = ProductDefinition(
+                code=canonical_code,
+                unit_price=unit_price,
+                rub_price=rub_price,
+                title=product_title,
+                enabled=enabled,
+            )
+        except SheetsDataError as exc:
+            code_hint = raw_code or "<empty>"
+            raise SheetsDataError(
+                f"bot_products строка {row_index} ({code_hint}): {exc}"
+            ) from exc
 
     return products
 

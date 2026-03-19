@@ -1594,6 +1594,15 @@ class RatesValidationTests(unittest.TestCase):
         with self.assertRaises(SheetsDataError):
             get_products_from_sheets(rows)
 
+    def test_get_products_from_sheets_reports_row_for_invalid_price(self) -> None:
+        rows = [["del12", "49.5", "Deluxe 12m", "1"], ["ea1", "15 usdt", "EA 1m", "1"]]
+
+        with self.assertRaisesRegex(
+            SheetsDataError,
+            r"bot_products строка 3 \(ea1\): Некорректная цена товара",
+        ):
+            get_products_from_sheets(rows)
+
 
 class StubRatesProvider(RatesProvider):
     def __init__(self, snapshots: list[object]):

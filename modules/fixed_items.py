@@ -92,38 +92,44 @@ def get_default_fixed_item_definitions() -> dict[str, FixedItemDefinition]:
 def get_fixed_items_from_sheets(rows: list[list[str]]) -> dict[str, FixedItemDefinition]:
     fixed_items: dict[str, FixedItemDefinition] = {}
 
-    for row in rows:
+    for row_index, row in enumerate(rows, start=2):
         if not any(cell.strip() for cell in row):
             continue
 
         raw_code = row[0].strip() if len(row) > 0 else ""
-        price_value = row[1].strip() if len(row) > 1 else ""
-        if len(row) > 3:
-            rub_price_value = row[2].strip()
-            enabled_value = row[3].strip() if len(row) > 3 else ""
-        else:
-            rub_price_value = ""
-            enabled_value = row[2].strip() if len(row) > 2 else ""
+        try:
+            price_value = row[1].strip() if len(row) > 1 else ""
+            if len(row) > 3:
+                rub_price_value = row[2].strip()
+                enabled_value = row[3].strip() if len(row) > 3 else ""
+            else:
+                rub_price_value = ""
+                enabled_value = row[2].strip() if len(row) > 2 else ""
 
-        canonical_code = normalize_fixed_item_name(raw_code)
-        if canonical_code not in SUPPORTED_FIXED_ITEM_CODES:
-            raise SheetsDataError("Некорректная фиксированная доплата")
+            canonical_code = normalize_fixed_item_name(raw_code)
+            if canonical_code not in SUPPORTED_FIXED_ITEM_CODES:
+                raise SheetsDataError("Некорректная фиксированная доплата")
 
-        unit_price = _parse_fixed_item_price(price_value)
-        rub_price = _parse_optional_fixed_item_price(rub_price_value)
-        enabled = _parse_enabled_flag(enabled_value)
+            unit_price = _parse_fixed_item_price(price_value)
+            rub_price = _parse_optional_fixed_item_price(rub_price_value)
+            enabled = _parse_enabled_flag(enabled_value)
 
-        if canonical_code in fixed_items:
-            raise SheetsDataError("Некорректная фиксированная доплата")
+            if canonical_code in fixed_items:
+                raise SheetsDataError("Некорректная фиксированная доплата")
 
-        template = DEFAULT_FIXED_ITEM_DEFINITIONS[canonical_code]
-        fixed_items[canonical_code] = FixedItemDefinition(
-            code=canonical_code,
-            unit_price=unit_price,
-            title=template.title,
-            rub_price=rub_price if rub_price is not None else template.rub_price,
-            enabled=enabled,
-        )
+            template = DEFAULT_FIXED_ITEM_DEFINITIONS[canonical_code]
+            fixed_items[canonical_code] = FixedItemDefinition(
+                code=canonical_code,
+                unit_price=unit_price,
+                title=template.title,
+                rub_price=rub_price if rub_price is not None else template.rub_price,
+                enabled=enabled,
+            )
+        except SheetsDataError as exc:
+            code_hint = raw_code or "<empty>"
+            raise SheetsDataError(
+                f"bot_fixed_items строка {row_index} ({code_hint}): {exc}"
+            ) from exc
 
     if not fixed_items:
         raise SheetsDataError("Не удалось получить фиксированные доплаты")
