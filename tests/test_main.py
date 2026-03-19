@@ -1579,6 +1579,14 @@ class RatesValidationTests(unittest.TestCase):
         self.assertEqual(products["del12"].rub_price, Decimal("5689"))
         self.assertEqual(products["del12tl"].rub_price, Decimal("9079"))
 
+    def test_get_products_from_sheets_accepts_non_breaking_space_thousands_separator(self) -> None:
+        rows = [["ess3tl", "18,5", "1\u00a0632", "Essential 3m TL", "1"]]
+
+        products = get_products_from_sheets(rows)
+
+        self.assertEqual(products["ess3tl"].unit_price, Decimal("18.5"))
+        self.assertEqual(products["ess3tl"].rub_price, Decimal("1632"))
+
     def test_raise_when_product_code_is_invalid(self) -> None:
         rows = [["unknown5", "10", "Unknown", "1"]]
 

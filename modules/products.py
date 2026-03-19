@@ -177,7 +177,7 @@ def _apply_region_context(code: Optional[str], forced_region: str | None) -> Opt
 
 
 def _parse_product_price(value: str) -> Decimal:
-    normalized = value.replace(" ", "").replace(",", ".").strip()
+    normalized = re.sub(r"\s+", "", value).replace(",", ".").strip()
     if not normalized:
         raise SheetsDataError("Цена товара отсутствует")
 
@@ -193,7 +193,7 @@ def _parse_product_price(value: str) -> Decimal:
 
 
 def _parse_optional_product_price(value: str) -> Decimal | None:
-    normalized = value.replace(" ", "").replace(",", ".").strip()
+    normalized = re.sub(r"\s+", "", value).replace(",", ".").strip()
     if not normalized:
         return None
 

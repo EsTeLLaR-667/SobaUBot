@@ -138,7 +138,7 @@ def get_fixed_items_from_sheets(rows: list[list[str]]) -> dict[str, FixedItemDef
 
 
 def _parse_fixed_item_price(value: str) -> Decimal:
-    normalized = value.replace(" ", "").replace(",", ".").strip()
+    normalized = re.sub(r"\s+", "", value).replace(",", ".").strip()
     if not normalized:
         raise SheetsDataError("Цена фиксированной доплаты отсутствует")
 
@@ -154,7 +154,7 @@ def _parse_fixed_item_price(value: str) -> Decimal:
 
 
 def _parse_optional_fixed_item_price(value: str) -> Decimal | None:
-    normalized = value.replace(" ", "").replace(",", ".").strip()
+    normalized = re.sub(r"\s+", "", value).replace(",", ".").strip()
     if not normalized:
         return None
 

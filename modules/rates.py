@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -228,7 +229,7 @@ def get_sheet_ranges(service, spreadsheet_id: str, ranges: List[str]) -> dict[st
 
 
 def _parse_decimal(value: str, error_message: str) -> Decimal:
-    normalized = value.replace(" ", "").replace(",", ".").strip()
+    normalized = re.sub(r"\s+", "", value).replace(",", ".").strip()
     if not normalized:
         raise SheetsDataError(error_message)
 
